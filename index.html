@@ -1,0 +1,812 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Rodízio do CDW 🧚</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#FFF4D6; --surface:#FFFFFF; --surface-2:#FFF9EA; --ink:#2B1810; --muted:#7D5B48;
+  --tomato:#D7261E; --tomato-ink:#FFFFFF; --cheese:#FFC23A; --basil:#2C8A43; --line:#F0DDB2;
+  --check:rgba(215,38,30,.55); --cloth:#FFFFFF; --shadow:0 3px 0 rgba(120,60,20,.18);
+  --gold:#F5B400; --silver:#B8C0C8; --bronze:#CD7F45;
+  color-scheme: light;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#1C120D; --surface:#2A1B14; --surface-2:#33221A; --ink:#FFEEDB; --muted:#C9A88F;
+    --tomato:#FF5B4D; --tomato-ink:#1C0A06; --cheese:#FFCC55; --basil:#55C46E; --line:#46302A; --check:rgba(255,91,77,.35); --cloth:#2A1B14; --shadow:0 3px 0 rgba(0,0,0,.45);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#1C120D; --surface:#2A1B14; --surface-2:#33221A; --ink:#FFEEDB; --muted:#C9A88F;
+  --tomato:#FF5B4D; --tomato-ink:#1C0A06; --cheese:#FFCC55; --basil:#55C46E;
+  --line:#46302A; --check:rgba(255,91,77,.35); --cloth:#2A1B14; --shadow:0 3px 0 rgba(0,0,0,.45);
+  color-scheme: dark;
+}
+*,*::before,*::after{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{
+  margin:0; background:var(--bg); color:var(--ink);
+  font-family:"Fredoka", ui-rounded, "Nunito", system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-size:17px; line-height:1.4; -webkit-tap-highlight-color:transparent;
+  padding-bottom:calc(84px + env(safe-area-inset-bottom,0px));
+}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--cheese);outline-offset:2px}
+
+/* Toalha xadrez */
+.cloth{
+  background-color:var(--cloth);
+  background-image:
+    linear-gradient(90deg,var(--check) 50%,transparent 50%),
+    linear-gradient(var(--check) 50%,transparent 50%);
+  background-size:36px 36px;
+  padding:22px 16px 26px;
+  border-bottom:4px solid var(--tomato);
+}
+.plate{
+  max-width:520px;margin:0 auto;background:var(--surface);border-radius:28px;
+  padding:18px 20px 16px;text-align:center;box-shadow:0 6px 0 rgba(120,30,10,.25);
+}
+h1{
+  font-family:"Bagel Fat One", "Fredoka", system-ui, sans-serif;font-weight:400;
+  font-size:clamp(2rem,9vw,2.8rem);line-height:1;margin:0;color:var(--tomato);letter-spacing:.5px;
+}
+.leader-line{margin:10px 0 0;color:var(--muted);font-weight:500;min-height:1.4em}
+.leader-line strong{color:var(--ink)}
+
+main{max-width:560px;margin:0 auto;padding:18px 14px 8px}
+.view[hidden]{display:none}
+h2{font-family:"Bagel Fat One","Fredoka",system-ui,sans-serif;font-weight:400;font-size:1.5rem;margin:22px 4px 10px;color:var(--ink)}
+.note{margin:0 4px 12px;color:var(--muted);font-size:.95rem}
+.banner{background:var(--surface-2);border:2px dashed var(--line);border-radius:16px;padding:10px 14px;margin-bottom:14px;color:var(--muted);font-size:.95rem}
+.banner[hidden]{display:none}
+
+/* Entrar */
+.join{display:flex;gap:8px;background:var(--surface);padding:8px;border-radius:20px;box-shadow:var(--shadow);border:2px solid var(--line)}
+.join{flex-wrap:wrap}
+.join .btn{flex:1 1 auto}
+.join input{flex:1 1 150px;min-width:0;border:0;background:transparent;padding:12px 10px;font-size:1.05rem;font-weight:500}
+.join input:focus{outline:none}
+.join:focus-within{border-color:var(--cheese)}
+.btn{
+  border:0;border-radius:16px;padding:12px 18px;font-weight:700;font-size:1rem;
+  background:var(--tomato);color:var(--tomato-ink);box-shadow:0 4px 0 rgba(110,15,10,.45);
+  transition:transform .06s;
+}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(110,15,10,.45)}
+.btn:disabled{opacity:.45;cursor:not-allowed;transform:none}
+.btn.ghost{background:var(--surface);color:var(--ink);box-shadow:var(--shadow);border:2px solid var(--line)}
+.btn.basil{background:var(--basil);color:#fff;box-shadow:0 4px 0 rgba(10,60,20,.45)}
+.btn.wide{width:100%;padding:16px;font-size:1.1rem}
+.form-msg{min-height:1.3em;margin:6px 6px 0;color:var(--tomato);font-weight:500;font-size:.95rem}
+
+/* Cards de contagem */
+.cards{display:grid;gap:14px}
+.card{background:var(--surface);border-radius:24px;padding:14px 14px 10px;box-shadow:var(--shadow);border:2px solid var(--line)}
+.card.me{border-color:var(--cheese);border-width:3px}
+.card-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 4px 8px}
+.card-name{font-weight:700;font-size:1.2rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tag{font-size:.75rem;font-weight:600;background:var(--cheese);color:#3A2200;border-radius:999px;padding:2px 8px;margin-left:6px;vertical-align:middle}
+.pts{font-weight:700;color:var(--tomato);white-space:nowrap;font-size:1.1rem}
+.counter{display:grid;grid-template-columns:1fr auto auto auto;align-items:center;gap:8px;padding:8px 4px;border-top:2px dotted var(--line)}
+.counter .lbl{font-weight:600;display:flex;align-items:center;gap:8px}
+.counter .lbl .emo{font-size:1.6rem}
+.counter .num{min-width:2.4ch;text-align:center;font-weight:700;font-size:1.9rem;font-variant-numeric:tabular-nums}
+.tap{
+  width:60px;height:56px;border-radius:18px;border:0;font-weight:700;font-size:1.15rem;
+  background:var(--surface-2);color:var(--ink);box-shadow:inset 0 0 0 2px var(--line);
+}
+.tap.plus{width:72px;background:var(--basil);color:#fff;box-shadow:0 4px 0 rgba(10,60,20,.45)}
+.tap:active{transform:translateY(2px)}
+.tap:disabled{opacity:.35;cursor:not-allowed;transform:none}
+.card.ro .tap{display:none}
+.card.ro .counter{grid-template-columns:1fr auto}
+.rm{border:0;background:none;color:var(--muted);font-weight:600;font-size:.85rem;padding:6px 8px;border-radius:10px;text-decoration:underline}
+.rm[hidden]{display:none}
+.join[hidden]{display:none}
+.in-msg{text-align:center;font-weight:600;color:var(--basil);margin:0 0 12px}
+.in-msg[hidden]{display:none}
+.btn[hidden]{display:none}
+.card-right{display:flex;align-items:center;gap:4px}
+.owner-link{display:block;margin:26px auto 0;border:0;background:none;color:var(--muted);font-weight:600;text-decoration:underline;padding:10px}
+.owner-link[hidden]{display:none}
+.pin-input{width:100%;border:2px solid var(--line);border-radius:16px;padding:14px;font-size:1.4rem;text-align:center;letter-spacing:.3em;background:var(--surface-2);margin-bottom:8px}
+.pin-input:focus{outline:none;border-color:var(--cheese)}
+.empty{text-align:center;color:var(--muted);padding:28px 12px;background:var(--surface);border-radius:24px;border:2px dashed var(--line)}
+
+/* Pódio */
+.podium{display:grid;grid-template-columns:1fr 1.15fr 1fr;align-items:end;gap:8px;margin:8px 0 18px}
+.step{text-align:center}
+.step .who{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 2px}
+.step .score{color:var(--muted);font-size:.9rem;margin-bottom:6px}
+.step .block{border-radius:18px 18px 8px 8px;display:flex;align-items:flex-start;justify-content:center;padding-top:10px;font-size:2rem;box-shadow:var(--shadow)}
+.step.p1 .block{height:128px;background:var(--gold)}
+.step.p2 .block{height:96px;background:var(--silver)}
+.step.p3 .block{height:76px;background:var(--bronze)}
+.step.vacant .who{color:var(--muted);font-weight:500}
+.step.vacant .block{opacity:.35}
+
+.rank{list-style:none;margin:0;padding:0;background:var(--surface);border-radius:22px;box-shadow:var(--shadow);border:2px solid var(--line);overflow:hidden}
+.rank li{display:grid;grid-template-columns:2.4em 1fr auto;gap:8px;align-items:center;padding:12px 14px;border-top:2px dotted var(--line)}
+.rank li:first-child{border-top:0}
+.rank .pos{font-weight:700;color:var(--muted);text-align:center;font-size:1.1rem}
+.rank .nm{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rank .det{font-size:.85rem;color:var(--muted)}
+.rank .tot{font-weight:700;color:var(--tomato);font-size:1.15rem;white-space:nowrap}
+
+.kings{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.king,.total{background:var(--surface);border-radius:20px;padding:14px;box-shadow:var(--shadow);border:2px solid var(--line);text-align:center}
+.king .t{font-size:.9rem;color:var(--muted);font-weight:600}
+.king .n{font-weight:700;font-size:1.1rem;margin-top:2px;overflow-wrap:anywhere}
+.king .c{font-size:.9rem;color:var(--muted)}
+.total .big{font-family:"Bagel Fat One","Fredoka",system-ui,sans-serif;font-size:2.2rem;line-height:1.1;color:var(--tomato)}
+.total .t{color:var(--muted);font-weight:600;font-size:.9rem}
+
+/* Ajustes */
+.field{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--surface);border-radius:20px;padding:12px 14px;box-shadow:var(--shadow);border:2px solid var(--line);margin-bottom:10px}
+.field label{font-weight:600}
+.stepper{display:flex;align-items:center;gap:6px}
+.stepper output{min-width:3.2ch;text-align:center;font-weight:700;font-size:1.2rem}
+.stepper .tap{width:48px;height:46px}
+.actions{display:grid;gap:12px;margin-top:18px}
+
+/* Navegação */
+nav.tabs{
+  position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--surface);
+  border-top:3px solid var(--tomato);display:flex;justify-content:center;
+  padding-bottom:env(safe-area-inset-bottom,0px);
+}
+nav.tabs .inner{display:flex;max-width:560px;width:100%}
+nav.tabs button{flex:1;border:0;background:none;padding:10px 4px 12px;font-weight:600;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:2px;font-size:.9rem}
+nav.tabs button .e{font-size:1.5rem;line-height:1}
+nav.tabs button[hidden]{display:none}
+nav.tabs button[aria-selected="true"]{color:var(--tomato)}
+
+/* Toast */
+.toast{
+  position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom,0px));transform:translate(-50%,30px);
+  background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:18px;font-weight:600;
+  max-width:min(92vw,460px);text-align:center;opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;z-index:40;
+}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.toast.crown{background:var(--cheese);color:#3A2200;font-size:1.1rem}
+
+/* Modal e campeão */
+.overlay{position:fixed;inset:0;z-index:50;background:rgba(30,10,5,.6);display:flex;align-items:center;justify-content:center;padding:20px}
+.overlay[hidden]{display:none}
+.dialog{background:var(--surface);border-radius:26px;padding:22px;max-width:400px;width:100%;box-shadow:0 8px 0 rgba(0,0,0,.25)}
+.dialog h3{margin:0 0 8px;font-size:1.3rem}
+.dialog p{margin:0 0 18px;color:var(--muted)}
+.dialog .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+
+.champ{position:fixed;inset:0;z-index:45;overflow:auto;padding:calc(20px + env(safe-area-inset-top,0px)) 16px calc(24px + env(safe-area-inset-bottom,0px))}
+.champ[hidden]{display:none}
+.champ .sheet{max-width:440px;margin:0 auto;background:var(--surface);border-radius:30px;padding:26px 20px 20px;text-align:center;box-shadow:0 8px 0 rgba(100,20,5,.35);position:relative;z-index:2}
+.champ .crown{font-size:4.5rem;line-height:1}
+.champ .label{color:var(--muted);font-weight:600;margin-top:6px}
+.champ .winner{font-family:"Bagel Fat One","Fredoka",system-ui,sans-serif;font-size:clamp(2.2rem,11vw,3.2rem);line-height:1.05;color:var(--tomato);margin:6px 0 4px;overflow-wrap:anywhere}
+.champ .stats{font-weight:600;font-size:1.1rem}
+.champ .others{list-style:none;padding:0;margin:18px 0 6px;text-align:left}
+.champ .others li{display:flex;justify-content:space-between;gap:8px;padding:8px 4px;border-top:2px dotted var(--line)}
+.champ .stamp{color:var(--muted);font-size:.85rem;margin:10px 0 16px}
+#confetti{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:1}
+
+@media (prefers-reduced-motion: reduce){
+  .toast{transition:none}
+}
+</style>
+</head>
+<body>
+<header class="cloth">
+  <div class="plate">
+    <h1>Rodízio do CDW 🧚</h1>
+    <p class="leader-line" id="leaderLine">Quem come mais leva a coroa 👑</p>
+  </div>
+</header>
+
+<main>
+  <div class="banner" id="banner" hidden></div>
+
+  <section class="view" id="view-contar">
+    <form class="join" id="joinForm" autocomplete="off">
+      <input id="nameInput" maxlength="24" placeholder="Seu nome" aria-label="Nome do participante">
+      <button class="btn" type="button" id="joinBtn" hidden>Entrar na disputa</button>
+      <button class="btn" type="button" id="addBtn" hidden>Adicionar</button>
+    </form>
+    <p class="in-msg" id="inMsg" hidden></p>
+    <p class="form-msg" id="formMsg" role="status"></p>
+    <div class="cards" id="cards"></div>
+	<button class="owner-link" id="ownerLink" type="button" aria-label="Opções" style="text-decoration:none;font-size:1.6rem;opacity:.55" hidden>🧚</button>
+  </section>
+
+  <section class="view" id="view-ranking" hidden>
+    <h2>Pódio</h2>
+    <div class="podium" id="podium"></div>
+    <ol class="rank" id="rank"></ol>
+    <h2>Reis da mesa</h2>
+    <div class="kings">
+      <div class="king"><div class="t">🍕 Rei da Pizza</div><div class="n" id="kingPizza">—</div><div class="c" id="kingPizzaC"></div></div>
+      <div class="king"><div class="t">🍢 Rei do Petisco</div><div class="n" id="kingPet">—</div><div class="c" id="kingPetC"></div></div>
+    </div>
+    <h2>A mesa toda comeu</h2>
+    <div class="kings">
+      <div class="total"><div class="big" id="totPizza">0</div><div class="t">pedaços de pizza</div></div>
+      <div class="total"><div class="big" id="totPet">0</div><div class="t">petiscos</div></div>
+    </div>
+    <div class="actions">
+      <button class="btn wide" id="endBtn">Fim do rodízio 🏁</button>
+      <button class="btn wide ghost" id="showChampBtn" hidden>Ver tela do campeão 🏆</button>
+    </div>
+  </section>
+
+  <section class="view" id="view-ajustes" hidden>
+    <h2>Pontuação</h2>
+    <p class="note">Quanto vale cada coisa. Muda para todo mundo na hora.</p>
+    <div class="field">
+      <label>🍕 Pedaço de pizza</label>
+      <div class="stepper">
+        <button class="tap" data-cfg="pizzaPts" data-d="-0.5" aria-label="Diminuir pontos da pizza">−</button>
+        <output id="cfgPizza">1</output>
+        <button class="tap" data-cfg="pizzaPts" data-d="0.5" aria-label="Aumentar pontos da pizza">+</button>
+      </div>
+    </div>
+    <div class="field">
+      <label>🍢 Petisco</label>
+      <div class="stepper">
+        <button class="tap" data-cfg="petiscoPts" data-d="-0.5" aria-label="Diminuir pontos do petisco">−</button>
+        <output id="cfgPet">0,5</output>
+        <button class="tap" data-cfg="petiscoPts" data-d="0.5" aria-label="Aumentar pontos do petisco">+</button>
+      </div>
+    </div>
+    <h2>Nova disputa</h2>
+    <p class="note">Apaga todos os participantes e placares e começa do zero.</p>
+    <div class="actions">
+      <button class="btn wide ghost" id="reopenBtn" hidden>Reabrir disputa (continuar comendo)</button>
+      <button class="btn wide" id="resetBtn">Reiniciar tudo</button>
+    </div>
+  </section>
+</main>
+
+<nav class="tabs" aria-label="Seções">
+  <div class="inner" role="tablist">
+    <button role="tab" data-tab="contar" aria-selected="true"><span class="e">🍕</span>Contar</button>
+    <button role="tab" data-tab="ranking" aria-selected="false"><span class="e">🏆</span>Ranking</button>
+    <button role="tab" data-tab="ajustes" aria-selected="false" id="tabAjustes" hidden><span class="e">⚙️</span>Ajustes</button>
+  </div>
+</nav>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<div class="overlay" id="confirm" hidden>
+  <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="cTitle">
+    <h3 id="cTitle"></h3>
+    <p id="cText"></p>
+    <div class="row">
+      <button class="btn ghost" id="cNo">Cancelar</button>
+      <button class="btn" id="cYes">Confirmar</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="pinDlg" hidden>
+  <form class="dialog" id="pinForm" role="dialog" aria-modal="true" aria-labelledby="pinTitle" autocomplete="off">
+    <h3 id="pinTitle">Modo dono</h3>
+    <p>Digite o PIN de dono para liberar todos os controles neste celular.</p>
+    <input class="pin-input" id="pinInput" type="password" inputmode="numeric" maxlength="32" aria-label="PIN do dono">
+    <p class="form-msg" id="pinMsg" role="status"></p>
+    <div class="row">
+      <button class="btn ghost" type="button" id="pinNo">Cancelar</button>
+      <button class="btn" type="submit" id="pinYes">Entrar</button>
+    </div>
+  </form>
+</div>
+
+<div class="champ cloth" id="champ" hidden>
+  <canvas id="confetti"></canvas>
+  <div class="sheet">
+    <div class="crown">👑</div>
+    <div class="label" id="champLabel">Campeão do rodízio</div>
+    <div class="winner" id="champName"></div>
+    <div class="stats" id="champStats"></div>
+    <ul class="others" id="champOthers"></ul>
+    <div class="stamp" id="champStamp"></div>
+    <button class="btn wide ghost" id="champClose">Voltar ao placar</button>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
+<script>
+/* =====================================================================
+   CONFIGURAÇÃO — cole aqui os dados do seu projeto Supabase
+   (Supabase → Project Settings → API / API Keys)
+   ===================================================================== */
+var SUPABASE_URL = "https://ybobcklfjxyfzgityjwy.supabase.co";
+var SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inlib2Jja2xmanh5ZnpnaXR5and5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYwNTMyMzEsImV4cCI6MjExMTYyOTIzMX0.Dy2edevWUKoOgZBXCEbTQb9aKGEEvjtBt1vfo2S0ZKs";
+/* ===================================================================== */
+
+(function(){
+  "use strict";
+  var $ = function(id){ return document.getElementById(id); };
+  var S = {
+    players: new Map(),
+    game: { pizzaPts: 1, petiscoPts: 0.5, ended: false, endedAt: null, ownerId: null },
+    pending: {}, dirty: {}, inflight: {}, timers: {},
+    uid: null, ready: false, leaderId: undefined, wasEnded: false
+  };
+  var sb = null;
+
+  function isOwner(){ return !!S.uid && S.game.ownerId === S.uid; }
+  function fmt(n){ return Number(n).toLocaleString("pt-BR", { maximumFractionDigits: 2 }); }
+  function slug(name){
+    return name.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40);
+  }
+  function eff(p){
+    var o = S.pending[p.id];
+    return { pizza: o ? o.pizza : p.pizza, petisco: o ? o.petisco : p.petisco };
+  }
+  function pts(c){ return c.pizza * S.game.pizzaPts + c.petisco * S.game.petiscoPts; }
+  function ranked(){
+    var arr = [];
+    S.players.forEach(function(p){ var c = eff(p); arr.push({ id: p.id, userId: p.userId, name: p.name, pizza: c.pizza, petisco: c.petisco, pts: pts(c) }); });
+    arr.sort(function(a, b){ return (b.pts - a.pts) || (b.pizza - a.pizza) || a.name.localeCompare(b.name, "pt-BR"); });
+    return arr;
+  }
+  function isMine(p){ return !!S.uid && p && p.userId === S.uid; }
+  function canEditCard(p){ return !!p && (isOwner() || (isMine(p) && !S.game.ended)); }
+
+  /* ---------- Toast ---------- */
+  var toastTimer;
+  function toast(msg, crown){
+    var t = $("toast"); t.textContent = msg; t.className = "toast show" + (crown ? " crown" : "");
+    clearTimeout(toastTimer); toastTimer = setTimeout(function(){ t.className = "toast" + (crown ? " crown" : ""); }, crown ? 3200 : 2600);
+  }
+  var crownLines = [
+    "{n} tomou a coroa! 👑",
+    "{n} assumiu a liderança! A mesa treme 🍕",
+    "Alerta: {n} é o novo dono do rodízio 👑",
+    "{n} passou na frente! Garçom, mais uma redonda 🍕",
+    "{n} chegou ao topo com fome de campeão 👑"
+  ];
+  function banner(msg){ var b = $("banner"); if (msg) { b.textContent = msg; b.hidden = false; } else b.hidden = true; }
+
+  function ask(title, text, yesLabel){
+    return new Promise(function(resolve){
+      $("cTitle").textContent = title; $("cText").textContent = text; $("cYes").textContent = yesLabel || "Confirmar";
+      var o = $("confirm"); o.hidden = false; $("cNo").focus();
+      function done(v){ o.hidden = true; $("cYes").onclick = null; $("cNo").onclick = null; resolve(v); }
+      $("cYes").onclick = function(){ done(true); };
+      $("cNo").onclick = function(){ done(false); };
+    });
+  }
+  function writeError(err){
+    var code = err && err.code;
+    if (code === "42501" || code === "PGRST301") toast("Você não tem permissão para mudar isso.");
+    else toast("Não foi possível salvar. Confira a internet e tente de novo.");
+  }
+
+  /* ---------- Dados ---------- */
+  var refreshTimer = null, refreshing = false, refreshAgain = false;
+  function scheduleRefresh(){ clearTimeout(refreshTimer); refreshTimer = setTimeout(refresh, 150); }
+  async function refresh(){
+    if (refreshing) { refreshAgain = true; return; }
+    refreshing = true;
+    try {
+      var res = await Promise.all([
+        sb.from("players").select("id,user_id,name,pizza,petisco,created_at").order("created_at", { ascending: true }),
+        sb.from("game").select("*").eq("id", 1).maybeSingle()
+      ]);
+      if (res[0].error || res[1].error) throw (res[0].error || res[1].error);
+      var m = new Map();
+      (res[0].data || []).forEach(function(r){
+        m.set(r.id, { id: r.id, userId: r.user_id, name: String(r.name || "Sem nome"), pizza: Number(r.pizza) || 0, petisco: Number(r.petisco) || 0, createdAt: r.created_at });
+      });
+      var g = res[1].data || {};
+      S.players = m;
+      S.game = {
+        pizzaPts: g.pizza_pts != null ? Number(g.pizza_pts) : 1,
+        petiscoPts: g.petisco_pts != null ? Number(g.petisco_pts) : 0.5,
+        ended: !!g.ended, endedAt: g.ended_at || null, ownerId: g.owner_id || null
+      };
+      S.ready = true;
+      if ($("banner").dataset.kind === "net") { banner(null); $("banner").dataset.kind = ""; }
+      afterData();
+    } catch (e) {
+      banner("Não deu para carregar o placar. Confira a internet."); $("banner").dataset.kind = "net";
+    }
+    refreshing = false;
+    if (refreshAgain) { refreshAgain = false; scheduleRefresh(); }
+  }
+  function afterData(){
+    if (S.game.ended && !S.wasEnded) showChamp();
+    if (!S.game.ended) hideChamp();
+    S.wasEnded = S.game.ended;
+    checkLeader(); render();
+  }
+  function checkLeader(){
+    var r = ranked();
+    var top = r.length && r[0].pts > 0 && (r.length === 1 || r[0].pts > r[1].pts) ? r[0] : null;
+    var id = top ? top.id : null;
+    if (S.leaderId !== undefined && id && id !== S.leaderId && !S.game.ended) {
+      toast(crownLines[Math.floor(Math.random() * crownLines.length)].replace("{n}", top.name), true);
+    }
+    S.leaderId = id;
+  }
+
+  /* ---------- Contadores ---------- */
+  function bump(id, field, delta){
+    var p = S.players.get(id);
+    if (!canEditCard(p)) return;
+    var cur = eff(p), next = { pizza: cur.pizza, petisco: cur.petisco };
+    next[field] = Math.max(0, Math.min(999, cur[field] + delta));
+    if (next[field] === cur[field]) return;
+    S.pending[id] = next; S.dirty[id] = true;
+    checkLeader(); render();
+    clearTimeout(S.timers[id]);
+    S.timers[id] = setTimeout(function(){ flush(id); }, 250);
+  }
+  async function flush(id){
+    if (S.inflight[id] || !S.dirty[id]) return;
+    S.dirty[id] = false; S.inflight[id] = true;
+    var v = S.pending[id];
+    var r = await sb.from("players").update({ pizza: v.pizza, petisco: v.petisco }).eq("id", id).select("id");
+    S.inflight[id] = false;
+    if (r.error || !r.data || !r.data.length) {
+      delete S.pending[id]; S.dirty[id] = false;
+      writeError(r.error || { code: "42501" }); scheduleRefresh(); return;
+    }
+    var p = S.players.get(id); if (p) { p.pizza = v.pizza; p.petisco = v.petisco; }
+    if (S.dirty[id]) flush(id); else { delete S.pending[id]; render(); }
+  }
+
+  /* ---------- Render ---------- */
+  var cardEls = new Map();
+  function makeCard(id){
+    var card = document.createElement("article"); card.className = "card";
+    var head = document.createElement("div"); head.className = "card-head";
+    var nm = document.createElement("div"); nm.className = "card-name";
+    var right = document.createElement("div"); right.className = "card-right";
+    var rm = document.createElement("button"); rm.className = "rm"; rm.textContent = "Remover";
+    rm.addEventListener("click", function(){
+      var p = S.players.get(id); if (!p) return;
+      ask("Remover " + p.name + "?", "O placar de " + p.name + " sai da disputa para todo mundo.", "Remover").then(async function(yes){
+        if (!yes) return;
+        var r = await sb.from("players").delete().eq("id", id).select("id");
+        if (r.error || !r.data || !r.data.length) writeError(r.error || { code: "42501" });
+        scheduleRefresh();
+      });
+    });
+    var pt = document.createElement("div"); pt.className = "pts";
+    right.append(rm, pt); head.append(nm, right); card.append(head);
+    var els = { card: card, name: nm, pts: pt, rm: rm };
+    [["pizza", "🍕", "Pizza"], ["petisco", "🍢", "Petiscos"]].forEach(function(f){
+      var row = document.createElement("div"); row.className = "counter";
+      var lbl = document.createElement("div"); lbl.className = "lbl";
+      var emo = document.createElement("span"); emo.className = "emo"; emo.textContent = f[1];
+      var tx = document.createElement("span"); tx.textContent = f[2]; lbl.append(emo, tx);
+      var minus = document.createElement("button"); minus.className = "tap"; minus.textContent = "−1";
+      var num = document.createElement("div"); num.className = "num";
+      var plus = document.createElement("button"); plus.className = "tap plus"; plus.textContent = "+1";
+      minus.addEventListener("click", function(){ bump(id, f[0], -1); });
+      plus.addEventListener("click", function(){ bump(id, f[0], 1); });
+      row.append(lbl, minus, num, plus); card.append(row);
+      els[f[0]] = { num: num, minus: minus, plus: plus, label: f[2] };
+    });
+    return els;
+  }
+  function renderCards(){
+    var box = $("cards");
+    var list = Array.from(S.players.values()).sort(function(a, b){
+      if (isMine(a)) return -1; if (isMine(b)) return 1;
+      return String(a.createdAt).localeCompare(String(b.createdAt));
+    });
+    cardEls.forEach(function(els, id){ if (!S.players.has(id)) { els.card.remove(); cardEls.delete(id); } });
+    list.forEach(function(p){
+      var els = cardEls.get(p.id);
+      if (!els) { els = makeCard(p.id); cardEls.set(p.id, els); }
+      var c = eff(p), editable = canEditCard(p), showButtons = isOwner() || isMine(p);
+      els.card.classList.toggle("me", isMine(p));
+      els.card.classList.toggle("ro", !showButtons);
+      els.name.textContent = p.name;
+      if (isMine(p)) { var t = document.createElement("span"); t.className = "tag"; t.textContent = "você"; els.name.append(t); }
+      else if (!p.userId && isOwner()) { var t2 = document.createElement("span"); t2.className = "tag"; t2.textContent = "sem celular"; els.name.append(t2); }
+      els.rm.hidden = !isOwner();
+      els.pts.textContent = fmt(pts(c)) + " pts";
+      ["pizza", "petisco"].forEach(function(f){
+        els[f].num.textContent = c[f];
+        els[f].minus.disabled = !editable || c[f] === 0;
+        els[f].plus.disabled = !editable;
+        els[f].minus.setAttribute("aria-label", "Tirar 1 de " + els[f].label + " de " + p.name);
+        els[f].plus.setAttribute("aria-label", "Somar 1 em " + els[f].label + " de " + p.name);
+      });
+      box.append(els.card);
+    });
+    var empty = box.querySelector(".empty");
+    if (!list.length) {
+      if (!empty) { empty = document.createElement("div"); empty.className = "empty"; box.append(empty); }
+      empty.textContent = S.ready ? "Ninguém na disputa ainda. Digite seu nome acima e comece a contar." : "Carregando o placar…";
+    } else if (empty) empty.remove();
+  }
+  function renderRanking(r){
+    var pod = $("podium"); pod.textContent = "";
+    [[1, "🥈", "p2"], [0, "🥇", "p1"], [2, "🥉", "p3"]].forEach(function(x){
+      var p = r[x[0]];
+      var st = document.createElement("div"); st.className = "step " + x[2] + (p ? "" : " vacant");
+      var who = document.createElement("div"); who.className = "who"; who.textContent = p ? p.name : "vago";
+      var sc = document.createElement("div"); sc.className = "score"; sc.textContent = p ? fmt(p.pts) + " pts" : "—";
+      var bl = document.createElement("div"); bl.className = "block"; bl.textContent = x[1];
+      st.append(who, sc, bl); pod.append(st);
+    });
+    var ol = $("rank"); ol.textContent = "";
+    if (!r.length) { var li0 = document.createElement("li"); var s0 = document.createElement("span"); s0.className = "det"; s0.style.gridColumn = "1 / -1"; s0.textContent = "O ranking aparece quando alguém entrar na disputa."; li0.append(s0); ol.append(li0); }
+    r.forEach(function(p, i){
+      var li = document.createElement("li");
+      var pos = document.createElement("span"); pos.className = "pos"; pos.textContent = (i + 1) + "º";
+      var mid = document.createElement("div");
+      var nm = document.createElement("div"); nm.className = "nm"; nm.textContent = p.name + (isMine(p) ? " (você)" : "");
+      var det = document.createElement("div"); det.className = "det"; det.textContent = "🍕 " + p.pizza + "  ·  🍢 " + p.petisco;
+      mid.append(nm, det);
+      var tot = document.createElement("span"); tot.className = "tot"; tot.textContent = fmt(p.pts) + " pts";
+      li.append(pos, mid, tot); ol.append(li);
+    });
+    function king(field, nEl, cEl, unit){
+      var max = 0; r.forEach(function(p){ if (p[field] > max) max = p[field]; });
+      if (!max) { $(nEl).textContent = "—"; $(cEl).textContent = "ninguém ainda"; return; }
+      var names = r.filter(function(p){ return p[field] === max; }).map(function(p){ return p.name; });
+      $(nEl).textContent = names.length > 1 ? names.slice(0, -1).join(", ") + " e " + names[names.length - 1] : names[0];
+      $(cEl).textContent = max + " " + unit + (names.length > 1 ? " cada (empate)" : "");
+    }
+    king("pizza", "kingPizza", "kingPizzaC", "pedaços");
+    king("petisco", "kingPet", "kingPetC", "petiscos");
+    var tp = 0, tq = 0; r.forEach(function(p){ tp += p.pizza; tq += p.petisco; });
+    $("totPizza").textContent = tp; $("totPet").textContent = tq;
+    $("endBtn").hidden = S.game.ended || !isOwner(); $("endBtn").disabled = !r.length;
+    $("showChampBtn").hidden = !S.game.ended;
+  }
+  function renderJoin(){
+    var own = !!S.uid && Array.from(S.players.values()).some(function(p){ return p.userId === S.uid; });
+    var selfOk = !!S.uid && !own && S.ready && !S.game.ended;
+    var otherOk = isOwner();
+    $("joinBtn").hidden = !selfOk;
+    $("addBtn").hidden = !otherOk;
+    $("addBtn").className = selfOk ? "btn ghost" : "btn";
+    var formOn = selfOk || otherOk;
+    $("joinForm").hidden = !formOn;
+    $("nameInput").placeholder = selfOk ? "Seu nome" : "Nome de quem está sem celular";
+    var im = $("inMsg"); im.hidden = true;
+    if (!formOn && S.ready && S.uid) {
+      im.hidden = false;
+      im.textContent = own ? "Você já está na disputa. Boa sorte! 🍕" : "Rodízio encerrado. Até a próxima! 🏁";
+    }
+    $("ownerLink").hidden = isOwner() || !S.uid;
+  }
+  function render(){
+    var r = ranked();
+    renderCards(); renderRanking(r); renderJoin();
+    var ll = $("leaderLine"); ll.textContent = "";
+    if (S.game.ended) ll.textContent = "Rodízio encerrado 🏁 Placar congelado.";
+    else if (r.length && r[0].pts > 0) {
+      if (r.length > 1 && r[0].pts === r[1].pts) ll.textContent = "Empate no topo! Hora de mais um pedaço 🍕";
+      else { ll.append("👑 Na liderança: "); var s = document.createElement("strong"); s.textContent = r[0].name; ll.append(s, " com " + fmt(r[0].pts) + " pts"); }
+    } else ll.textContent = "Quem come mais leva a coroa 👑";
+    $("tabAjustes").hidden = !isOwner();
+    if (!isOwner() && !$("view-ajustes").hidden) selectTab("contar");
+    $("cfgPizza").textContent = fmt(S.game.pizzaPts); $("cfgPet").textContent = fmt(S.game.petiscoPts);
+    document.querySelectorAll("[data-cfg]").forEach(function(b){
+      var v = S.game[b.dataset.cfg], d = Number(b.dataset.d);
+      b.disabled = !isOwner() || (d < 0 && v <= 0) || (d > 0 && v >= 10);
+    });
+    $("reopenBtn").hidden = !S.game.ended;
+    if (!$("champ").hidden) fillChamp();
+  }
+
+  /* ---------- Entrar ---------- */
+  async function doJoin(mode){
+    var msg = $("formMsg"); msg.textContent = "";
+    var name = $("nameInput").value.replace(/\s+/g, " ").trim().slice(0, 24);
+    if (!name) { msg.textContent = "Digite um nome para entrar na disputa."; return; }
+    var key = slug(name) || name.toLowerCase();
+    var dup = Array.from(S.players.values()).some(function(p){ return (slug(p.name) || p.name.toLowerCase()) === key; });
+    if (dup) { msg.textContent = "“" + name + "” já está na disputa. Use outro nome ou um apelido."; return; }
+    var row = { name: name, name_key: key, user_id: mode === "self" ? S.uid : null };
+    $("joinBtn").disabled = $("addBtn").disabled = true;
+    var r = await sb.from("players").insert(row);
+    $("joinBtn").disabled = $("addBtn").disabled = false;
+    if (r.error) {
+      var t = (r.error.message || "") + " " + (r.error.details || "");
+      if (r.error.code === "23505" && t.indexOf("name_key") > -1) msg.textContent = "“" + name + "” já está na disputa. Use outro nome ou um apelido.";
+      else if (r.error.code === "23505") msg.textContent = "Este celular já está na disputa.";
+      else writeError(r.error);
+      scheduleRefresh(); return;
+    }
+    $("nameInput").value = ""; toast(name + " entrou na disputa! 🍕"); scheduleRefresh();
+  }
+  $("joinBtn").addEventListener("click", function(){ doJoin("self"); });
+  $("addBtn").addEventListener("click", function(){ doJoin("other"); });
+  $("joinForm").addEventListener("submit", function(e){
+    e.preventDefault();
+    if (!$("joinBtn").hidden) doJoin("self"); else if (!$("addBtn").hidden) doJoin("other");
+  });
+
+  /* ---------- PIN do dono ---------- */
+  $("ownerLink").addEventListener("click", function(){
+    $("pinMsg").textContent = ""; $("pinInput").value = ""; $("pinDlg").hidden = false; $("pinInput").focus();
+  });
+  $("pinNo").addEventListener("click", function(){ $("pinDlg").hidden = true; });
+  $("pinForm").addEventListener("submit", async function(e){
+    e.preventDefault();
+    var pin = $("pinInput").value.trim(); if (!pin) return;
+    $("pinYes").disabled = true;
+    var r = await sb.rpc("claim_owner", { pin: pin });
+    $("pinYes").disabled = false;
+    if (r.error) { $("pinMsg").textContent = "Não deu para conferir o PIN. Tente de novo."; return; }
+    if (r.data === "ok") { $("pinDlg").hidden = true; toast("Modo dono ativado neste celular 🧚"); scheduleRefresh(); }
+    else if (r.data === "bloqueado") $("pinMsg").textContent = "Muitas tentativas erradas. Espere 10 minutos.";
+    else $("pinMsg").textContent = "PIN incorreto.";
+  });
+
+  /* ---------- Abas ---------- */
+  function selectTab(name){
+    document.querySelectorAll("[data-tab]").forEach(function(x){ x.setAttribute("aria-selected", String(x.dataset.tab === name)); });
+    ["contar", "ranking", "ajustes"].forEach(function(t){ $("view-" + t).hidden = t !== name; });
+  }
+  document.querySelectorAll("[data-tab]").forEach(function(b){
+    b.addEventListener("click", function(){ selectTab(b.dataset.tab); window.scrollTo(0, 0); });
+  });
+
+  /* ---------- Ajustes (só o dono) ---------- */
+  var cfgBusy = false;
+  document.querySelectorAll("[data-cfg]").forEach(function(b){
+    b.addEventListener("click", async function(){
+      if (cfgBusy || !isOwner()) return;
+      var k = b.dataset.cfg, v = Math.min(10, Math.max(0, S.game[k] + Number(b.dataset.d)));
+      S.game[k] = v; checkLeader(); render();
+      cfgBusy = true;
+      var patch = k === "pizzaPts" ? { pizza_pts: v } : { petisco_pts: v };
+      var r = await sb.from("game").update(patch).eq("id", 1);
+      cfgBusy = false;
+      if (r.error) writeError(r.error);
+      scheduleRefresh();
+    });
+  });
+  $("resetBtn").addEventListener("click", function(){
+    if (!isOwner()) return;
+    ask("Reiniciar tudo?", "Todos os participantes e placares serão apagados para todo mundo. Não dá para desfazer.", "Reiniciar").then(async function(yes){
+      if (!yes) return;
+      S.pending = {}; S.dirty = {}; S.leaderId = undefined;
+      var r = await sb.rpc("reset_game");
+      if (r.error) writeError(r.error); else toast("Placar zerado. Que comece a nova disputa! 🍕");
+      S.leaderId = null; scheduleRefresh();
+    });
+  });
+  $("reopenBtn").addEventListener("click", async function(){
+    if (!isOwner()) return;
+    var r = await sb.from("game").update({ ended: false, ended_at: null }).eq("id", 1);
+    if (r.error) writeError(r.error); else toast("Disputa reaberta. Pode voltar a comer! 🍕");
+    scheduleRefresh();
+  });
+
+  /* ---------- Fim do rodízio (só o dono) ---------- */
+  $("endBtn").addEventListener("click", function(){
+    if (!isOwner()) return;
+    ask("Encerrar o rodízio?", "Os placares serão congelados e o campeão será anunciado para todos.", "Encerrar").then(async function(yes){
+      if (!yes) return;
+      var r = await sb.from("game").update({ ended: true, ended_at: new Date().toISOString() }).eq("id", 1);
+      if (r.error) writeError(r.error);
+      scheduleRefresh();
+    });
+  });
+  $("showChampBtn").addEventListener("click", showChamp);
+  $("champClose").addEventListener("click", hideChamp);
+
+  function fillChamp(){
+    var r = ranked();
+    var top = r[0];
+    var tied = top ? r.filter(function(p){ return p.pts === top.pts; }) : [];
+    if (!top) { $("champLabel").textContent = "Rodízio encerrado"; $("champName").textContent = "Sem participantes"; $("champStats").textContent = ""; }
+    else if (tied.length > 1) {
+      $("champLabel").textContent = "Empate no topo!";
+      $("champName").textContent = tied.map(function(p){ return p.name; }).join(" & ");
+      $("champStats").textContent = fmt(top.pts) + " pts cada";
+    } else {
+      $("champLabel").textContent = "Campeão do rodízio";
+      $("champName").textContent = top.name;
+      $("champStats").textContent = fmt(top.pts) + " pts  ·  🍕 " + top.pizza + "  ·  🍢 " + top.petisco;
+    }
+    var ul = $("champOthers"); ul.textContent = "";
+    r.slice(tied.length > 1 ? tied.length : 1, 6).forEach(function(p){
+      var i = r.indexOf(p);
+      var li = document.createElement("li");
+      var a = document.createElement("span"); a.textContent = (["🥇", "🥈", "🥉"][i] || (i + 1) + "º") + " " + p.name;
+      var b = document.createElement("strong"); b.textContent = fmt(p.pts) + " pts";
+      li.append(a, b); ul.append(li);
+    });
+    var tp = 0, tq = 0; r.forEach(function(p){ tp += p.pizza; tq += p.petisco; });
+    var d = S.game.endedAt ? new Date(S.game.endedAt) : new Date();
+    $("champStamp").textContent = "A mesa comeu " + tp + " pedaços e " + tq + " petiscos · " + d.toLocaleDateString("pt-BR");
+  }
+  function showChamp(){ fillChamp(); $("champ").hidden = false; confetti(); }
+  function hideChamp(){ $("champ").hidden = true; stopConfetti(); }
+
+  /* ---------- Confete ---------- */
+  var raf = null;
+  function stopConfetti(){ if (raf) cancelAnimationFrame(raf); raf = null; var c = $("confetti"); var x = c.getContext("2d"); x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, c.width, c.height); }
+  function confetti(){
+    if (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    stopConfetti();
+    var c = $("confetti"), x = c.getContext("2d"), dpr = window.devicePixelRatio || 1;
+    c.width = innerWidth * dpr; c.height = innerHeight * dpr; x.setTransform(dpr, 0, 0, dpr, 0, 0);
+    var colors = ["#D7261E", "#FFC23A", "#2C8A43", "#FFFFFF", "#F5B400"];
+    var bits = [];
+    for (var i = 0; i < 160; i++) bits.push({ x: Math.random() * innerWidth, y: -20 - Math.random() * innerHeight, w: 6 + Math.random() * 6, h: 8 + Math.random() * 8, vy: 2 + Math.random() * 3, vx: -1 + Math.random() * 2, r: Math.random() * 6, vr: -0.2 + Math.random() * 0.4, c: colors[i % colors.length] });
+    var start = performance.now();
+    (function tick(now){
+      x.clearRect(0, 0, innerWidth, innerHeight);
+      var alive = false;
+      bits.forEach(function(b){
+        b.y += b.vy; b.x += b.vx + Math.sin((now + b.r * 100) / 400) * 0.6; b.r += b.vr;
+        if (now - start < 3500 && b.y > innerHeight + 20) { b.y = -20; b.x = Math.random() * innerWidth; }
+        if (b.y < innerHeight + 20) alive = true;
+        x.save(); x.translate(b.x, b.y); x.rotate(b.r); x.fillStyle = b.c; x.fillRect(-b.w / 2, -b.h / 2, b.w, b.h); x.restore();
+      });
+      raf = alive ? requestAnimationFrame(tick) : null;
+    })(start);
+  }
+
+  /* ---------- Início ---------- */
+  render();
+  async function start(){
+    if (!window.supabase || /COLE_AQUI/.test(SUPABASE_URL + SUPABASE_KEY)) {
+      banner("Site ainda não configurado: cole a URL e a chave do Supabase no topo do arquivo index.html."); return;
+    }
+    sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: true, autoRefreshToken: true } });
+    var got = await sb.auth.getSession();
+    var session = got.data && got.data.session;
+    if (!session) {
+      var si = await sb.auth.signInAnonymously();
+      if (si.error) { banner("Não deu para entrar. Confira se o login anônimo está ativado no Supabase."); return; }
+      session = si.data.session;
+    }
+    S.uid = session.user.id;
+    await refresh();
+    sb.channel("rodizio")
+      .on("postgres_changes", { event: "*", schema: "public", table: "players" }, scheduleRefresh)
+      .on("postgres_changes", { event: "*", schema: "public", table: "game" }, scheduleRefresh)
+      .subscribe();
+    setInterval(function(){ if (!document.hidden) scheduleRefresh(); }, 20000);
+    document.addEventListener("visibilitychange", function(){ if (!document.hidden) scheduleRefresh(); });
+  }
+  start().catch(function(){ banner("Algo deu errado ao abrir o placar. Recarregue a página."); });
+})();
+</script>
+<script>
+(function(){
+  var root = document.documentElement, KEY = "rodizio-tema";
+  function sysDark(){ return window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches; }
+  function atual(){ return root.getAttribute("data-theme") || (sysDark() ? "dark" : "light"); }
+  try { var s = localStorage.getItem(KEY); if (s === "light" || s === "dark") root.setAttribute("data-theme", s); } catch(e){}
+  var b = document.createElement("button");
+  b.type = "button";
+  b.style.cssText = "position:absolute;top:6px;right:8px;border:0;background:none;font-size:1.1rem;opacity:.5;padding:6px;cursor:pointer;line-height:1";
+  function pinta(){ var d = atual() === "dark"; b.textContent = d ? "☀️" : "🌙"; b.setAttribute("aria-label", d ? "Usar modo claro" : "Usar modo escuro"); }
+  b.addEventListener("click", function(){
+    var n = atual() === "dark" ? "light" : "dark";
+    root.setAttribute("data-theme", n);
+    try { localStorage.setItem(KEY, n); } catch(e){}
+    pinta();
+  });
+  var plate = document.querySelector(".plate"); plate.style.position = "relative"; plate.appendChild(b); pinta();
+})();
+</script>
+</body>
+</html>
